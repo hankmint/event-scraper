@@ -1,14 +1,17 @@
 {
   "name": "event-scraper",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Import structured event data (name, date, location, cover image) from Luma, Eventbrite, Partiful, Meetup and Ticketmaster. Runs locally, so sites that block cloud scrapers still work. CLI + MCP server.",
   "type": "module",
   "bin": {
-    "event-scraper": "./src/cli.js",
-    "event-scraper-mcp": "./src/mcp-server.js"
+    "event-scraper": "src/cli.js",
+    "event-scraper-mcp": "src/mcp-server.js",
+    "knod-events": "src/cli.js",
+    "knod-events-mcp": "src/mcp-server.js"
   },
   "files": [
-    "src"
+    "src",
+    "README.md"
   ],
   "engines": {
     "node": ">=18"
@@ -34,5 +37,12 @@
     "type": "git",
     "url": "git+https://github.com/hankmint/event-scraper.git"
   },
-  "homepage": "https://import.knod.ai"
+  "homepage": "https://import.knod.ai",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
 }
