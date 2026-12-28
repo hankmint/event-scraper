@@ -12,7 +12,7 @@ function parse(argv) {
   return a;
 }
 
-const HELP = `event-scraper — import event data from a link (Luma, Eventbrite, Partiful, Meetup, Ticketmaster)
+const HELP = `event-scraper: import event data from a link (Luma, Eventbrite, Partiful, Meetup, Ticketmaster)
 
 Usage:
   event-scraper <event-or-topic-url> [--expand] [--csv]
@@ -22,7 +22,7 @@ Usage:
   --csv       output CSV instead of JSON
 
 Requires an API key. Set it once:
-  export KNOD_API_KEY=knod_live_...    (get one at https://import.knod.ai#pricing)
+  export KNOD_API_KEY=knod_live_...    (get one at https://import.knod.ai/signup)
 
 Examples:
   event-scraper https://luma.com/breakpoint2026
@@ -41,7 +41,7 @@ async function main() {
 
   const result = await scrape(a._[0], a.expand);
   const count = result.mode === 'list' ? (result.items.length || 1) : 1;
-  await reportUsage(key, count);
+  await reportUsage(key, count); // throws if the service refuses; the error is printed below
 
   if (a.csv) process.stdout.write(toCsv(result) + '\n');
   else process.stdout.write(JSON.stringify(result.mode === 'list' ? result.items : result.event, null, 2) + '\n');

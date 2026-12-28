@@ -1,6 +1,6 @@
 # event-scraper
 
-Import structured event data — **name, date, location, cover image** — from **Luma, Eventbrite, Partiful, Meetup, and Ticketmaster**. CLI + MCP server.
+Import structured event data (**name, date, location, cover image**) from **Luma, Eventbrite, Partiful, Meetup, and Ticketmaster**. CLI + MCP server.
 
 **It runs on your machine, not in the cloud.** That is the whole trick: Meetup and Ticketmaster block datacentre IPs, so hosted scrapers get nothing back. A request from your laptop looks like a person, and works.
 
@@ -8,7 +8,7 @@ Requires Node 18+ and a Knod API key.
 
 ## Setup
 
-Get an API key at **https://import.knod.ai#pricing**, then:
+Sign up at **https://import.knod.ai/signup**, copy the API key from your dashboard (it is shown once), then:
 
 ```bash
 export KNOD_API_KEY=knod_live_...
@@ -41,19 +41,25 @@ Output is JSON by default (`--csv` for CSV). A single event link returns one obj
 }
 ```
 
-## MCP server (for AI assistants — Claude, Cursor, etc.)
+## MCP server (for AI assistants: Claude, Cursor, Codex)
 
 Exposes one tool, `import_event(url, expand?)`. Point your MCP client's command at:
 
 ```json
 {
   "mcpServers": {
-    "event-scraper": { "command": "npx", "args": ["-y", "event-scraper-mcp"] }
+    "event-scraper": { "command": "npx", "args": ["-y", "-p", "event-scraper", "event-scraper-mcp"], "env": { "KNOD_API_KEY": "knod_live_..." } }
   }
 }
 ```
 
+The key goes in the `env` block; the server reads `KNOD_API_KEY` and sends it only in the `x-api-key` header.
+
+## Upgrading from knod-events
+
+This package replaces `knod-events`. Version 0.3.1 sends your key in a header; older versions put it in the URL, which the service now rejects. The old executable names `knod-events` and `knod-events-mcp` still work after `npm i -g event-scraper`.
+
 ## Hosted version
 
-No-code / web + REST API: **https://knod-import-service.vercel.app** (`GET /api/scrape?url=…`).
-Note: the hosted API can't reach sites that block cloud IPs (Meetup, Ticketmaster) — use this CLI locally for those.
+No-code / web + REST API: **https://import.knod.ai** (`POST /api/scrape` with your key in the `x-api-key` header, see https://import.knod.ai/docs).
+Note: the hosted API can't reach sites that block cloud IPs (Meetup, Ticketmaster) ,  use this CLI locally for those.
