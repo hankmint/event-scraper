@@ -1,5 +1,5 @@
-// Event Import engine (local scraping). Deterministic parsing of event pages —
-// Luma, Eventbrite, Partiful, Meetup, Ticketmaster — via JSON-LD / __NEXT_DATA__ / OG.
+// Event Import engine (local scraping). Deterministic parsing of event pages:
+// Luma, Eventbrite, Partiful, Meetup, Ticketmaster, via JSON-LD / __NEXT_DATA__ / OG.
 // Runs on the user's machine, so sites that block cloud IPs (Meetup, Ticketmaster) work here.
 
 const UA =
@@ -10,25 +10,38 @@ const GATE = (process.env.KNOD_API_URL || 'https://import.knod.ai').trim().repla
 
 export function getKey(explicit) { return (explicit || process.env.KNOD_API_KEY || '').trim(); }
 
-export async function validateKey(key) {
-  if (!key) return { ok: false, error: 'An API key is required. Set KNOD_API_KEY (or pass --key). Get one at https://import.knod.ai#pricing' };
-  try {
-    const r = await fetch(`${GATE}/api/me?key=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(12000) });
-    const d = await r.json();
-    if (d.error) return { ok: false, error: `${d.error} Manage your key at https://import.knod.ai/dashboard` };
-    if (d.active === false) return { ok: false, error: 'API key is inactive. Check your subscription at https://import.knod.ai/dashboard' };
-    // Free plan (overage 0) is hard-capped: stop before scraping once the monthly allotment is used.
-    if ((d.overage ?? 0) === 0 && (d.monthUsage ?? 0) >= (d.included ?? 100)) {
-      return { ok: false, error: `Free plan limit reached (${d.included ?? 100} imports/mo). Upgrade to Pro at https://import.knod.ai/dashboard` };
-    }
-    return { ok: true, plan: d.plan };
-  } catch {
-    return { ok: false, error: 'Could not reach the license server (import.knod.ai).' };
-  }
+async function gate(path, method, key) {
+  const r = await fetch(`${GATE}${path}`, { method, headers: { 'x-api-key': key }, signal: AbortSignal.timeout(12000) });
+  let d = {};
+  try { d = await r.json(); } catch { d = {}; }
+  return { status: r.status, d };
 }
 
+export async function validateKey(key) {
+  if (!key) return { ok: false, error: 'An API key is required. Set KNOD_API_KEY (or pass --key). Get one at https://import.knod.ai/signup' };
+  let res;
+  try { res = await gate('/api/me', 'GET', key); } catch {
+    return { ok: false, error: 'Could not reach the license server (import.knod.ai).' };
+  }
+  const d = res.d;
+  if (d.error) return { ok: false, error: `${d.error} Manage your key at https://import.knod.ai/dashboard` };
+  if (d.active === false) return { ok: false, error: 'API key is inactive. Check your account at https://import.knod.ai/dashboard' };
+  // Free plan (overage 0) is hard-capped: stop before scraping once the monthly allotment is used.
+  if ((d.overage ?? 0) === 0 && (d.monthUsage ?? 0) >= (d.included ?? 100)) {
+    return { ok: false, error: `Free plan limit reached (${d.included ?? 100} imports/mo). Check your usage at https://import.knod.ai/dashboard` };
+  }
+  return { ok: true, plan: d.plan };
+}
+
+// Records `n` imports against the key. Throws when the service refuses, so callers never
+// report a successful import that was not counted.
 export async function reportUsage(key, n) {
-  try { await fetch(`${GATE}/api/cli-usage?key=${encodeURIComponent(key)}&n=${n}`, { signal: AbortSignal.timeout(8000) }); } catch { /* best-effort */ }
+  let res;
+  try { res = await gate(`/api/cli-usage?n=${encodeURIComponent(n)}`, 'POST', key); } catch {
+    throw new Error('Could not reach the license server (import.knod.ai) to record usage.');
+  }
+  if (res.status >= 400 || res.d.error) throw new Error(res.d.error || `Usage could not be recorded (HTTP ${res.status}).`);
+  return res.d;
 }
 
 export function validateUrl(raw) {
